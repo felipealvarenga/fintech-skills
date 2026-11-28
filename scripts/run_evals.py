@@ -36,19 +36,19 @@ def cli_parser():
     parser.add_argument("--timeout", type=float, default=900)
     parser.add_argument("--budget", type=int, default=80)
     parser.add_argument("--results-dir", type=Path, default=ROOT / "evals" / "results")
-    parser.add_argument("--agent", choices=("claude", "agy", "fake"), default="claude")
+    parser.add_argument("--agent", choices=("claude", "agy", "codex", "fake"), default="claude")
     parser.add_argument("--evals", choices=("dev", "heldout"), default="dev",
                         help="dev: skills/<skill>/evals/evals.json; heldout: evals/heldout/<skill>.json, never read when editing skills")
     return parser
 
 
 def role_agent(args, role):
-    if args.agent == "agy" and role == "grader" and args.grader_model.startswith("claude"):
+    if args.agent in ("agy", "codex") and role == "grader" and args.grader_model.startswith("claude"):
         return "claude"
     return args.agent
 
 
-def session_invocation(args, role, settings_path=None, prompt=None):
+def session_invocation(args, role, settings_path=None, prompt=None, project=None):
     agent = role_agent(args, role)
     if agent == "agy":
         model = args.subject_model if role == "subject" else args.grader_model
@@ -57,6 +57,21 @@ def session_invocation(args, role, settings_path=None, prompt=None):
         if settings_path is not None:
             command += ["--settings", str(settings_path)]
         command += ["-p", prompt or ""]
+        return command
+    if agent == "codex":
+        model = args.subject_model if role == "subject" else args.grader_model
+        command = [
+            "codex", "exec", "--ephemeral", "--json",
+            "-c", 'web_search="disabled"',
+            "-c", f'model_reasoning_effort="{args.effort}"',
+            "-c", "suppress_unstable_features_warning=true",
+            "--enable", "skip_host_skill_discovery",
+            "--disable", "plugins", "--disable", "apps", "--disable", "multi_agent", "--disable", "hooks",
+            "-m", model,
+        ]
+        if project is not None:
+            command += ["-c", f'projects.{json.dumps(str(project))}.trust_level="trusted"']
+        command += ["-"]
         return command
     command = ["claude", "-p", "--output-format", "json"]
     if role == "subject":
@@ -96,11 +111,162 @@ ENV_PREFIXES = ("ANTHROPIC_",)
 SESSION_ENV = {"CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1", "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS": "1"}
 
 
-def session_env(extra, environ=None):
+def session_env(extra, environ=None, prefixes=ENV_PREFIXES):
     environ = os.environ if environ is None else environ
-    env = {k: v for k, v in environ.items() if k in ENV_PASSTHROUGH or k.startswith(ENV_PREFIXES)}
+    env = {k: v for k, v in environ.items() if k in ENV_PASSTHROUGH or k.startswith(prefixes)}
     env.update(extra)
     return env
+
+
+CODEX_DENIED_COMMANDS = (
+    "python", "python3", "python3.10", "python3.11", "python3.12", "python3.13", "python3.14",
+    "/usr/bin/python", "/usr/bin/python3",
+    "pytest", "pip", "pip3", "uv", "mutmut", "cosmic-ray",
+    "node", "npm", "npx", "vitest",
+    "go", "cargo", "ruby", "java", "php", "perl",
+    "psql", "postgres", "initdb", "pg_dump", "sqlite3",
+    "curl", "wget", "gh", "git", "bwrap", "make",
+)
+
+
+CODEX_DENIED_BINARIES = (
+    "python", "python3", "python3.10", "python3.11", "python3.12", "python3.13", "python3.14",
+    "pypy", "pypy3", "pytest", "pip", "pip3", "uv", "mutmut", "cosmic-ray",
+    "node", "npm", "npx", "vitest",
+    "go", "cargo", "ruby", "java", "php", "perl",
+    "gdb", "lldb",
+    "psql", "postgres", "initdb", "pg_dump", "sqlite3",
+    "curl", "wget", "gh", "bwrap", "make",
+)
+
+
+def codex_denied_paths():
+    """Canonical host paths of existing code-execution/network binaries to hide inside the bwrap sandbox."""
+    found = set()
+    for name in CODEX_DENIED_BINARIES:
+        for cand in (shutil.which(name), f"/usr/bin/{name}", f"/bin/{name}"):
+            if not cand:
+                continue
+            path = Path(cand)
+            if path.exists():
+                real = path.resolve()
+                if real.is_file():
+                    found.add(str(real))
+    return sorted(found)
+
+
+def codex_home_denies(real_home, codex_real):
+    """Hide every sibling under real_home except the narrow path leading to codex_real (so bwrap can exec codex)."""
+    if not real_home.is_dir():
+        return []
+    if codex_real is None or not codex_real.is_relative_to(real_home):
+        return [str(real_home)]
+    denies = []
+    cur = real_home
+    for part in codex_real.relative_to(real_home).parts[:-1]:
+        keep = cur / part
+        for child in sorted(cur.iterdir()):
+            if child != keep and not child.is_symlink() and child.exists():
+                denies.append(str(child))
+        cur = keep
+    return denies
+
+
+def prepare_codex_home(base, project=None, role="subject"):
+    """Build an isolated HOME and CODEX_HOME symlinking only auth.json, with bwrap + execpolicy denying code execution."""
+    real_home = Path.home().resolve()
+    host_codex = Path(os.environ.get("CODEX_HOME") or (real_home / ".codex"))
+    fake_home = base / "home"
+    codex_home = fake_home / ".codex"
+    (codex_home / "rules").mkdir(parents=True)
+    auth = host_codex / "auth.json"
+    if auth.exists():
+        (codex_home / "auth.json").symlink_to(auth)
+    codex_bin = shutil.which("codex")
+    codex_real = Path(codex_bin).resolve() if codex_bin and Path(codex_bin).exists() else None
+    home_denies = codex_home_denies(real_home, codex_real)
+    home_deny_paths = [Path(p) for p in home_denies]
+    config_lines = [
+        'default_permissions = "eval"',
+        'approval_policy = "never"',
+        "[permissions.eval.network]",
+        "enabled = false",
+        "[permissions.eval.filesystem]",
+        '":minimal" = "read"',
+        '"/" = "read"',
+    ]
+    if project is not None and role == "subject":
+        config_lines.append(f'{json.dumps(str(project))} = "write"')
+    for path in home_denies:
+        config_lines.append(f'{json.dumps(path)} = "none"')
+    for path in codex_denied_paths():
+        p = Path(path)
+        if any(p == d or p.is_relative_to(d) for d in home_deny_paths):
+            continue
+        config_lines.append(f'{json.dumps(path)} = "none"')
+    (codex_home / "config.toml").write_text("\n".join(config_lines) + "\n", encoding="utf-8")
+    rules = "\n".join(
+        f'prefix_rule(pattern=[{json.dumps(cmd)}], decision="forbidden", justification="no code execution in eval")'
+        for cmd in (*CODEX_DENIED_COMMANDS, "gdb", "lldb", "pypy", "pypy3")
+    ) + "\n"
+    (codex_home / "rules" / "eval.rules").write_text(rules, encoding="utf-8")
+    return fake_home, codex_home
+
+
+def parse_codex_transcript(stdout, model):
+    """Parse `codex exec --json` NDJSON into (final_answer, reported, usage, thinking, error)."""
+    reported = {"model": model}
+    usage = {key: 0 for key in TOKEN_KEYS}
+    thinking = None
+    final_answer = ""
+    saw_turn_completed = False
+    turn_error = None
+    last_error = None
+    for line in stdout.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(ev, dict):
+            continue
+        kind = ev.get("type")
+        if kind == "thread.started" and ev.get("thread_id"):
+            reported["thread_id"] = ev["thread_id"]
+        elif kind == "item.completed" and isinstance(ev.get("item"), dict):
+            item = ev["item"]
+            if item.get("type") == "agent_message" and isinstance(item.get("text"), str) and item["text"].strip():
+                final_answer = item["text"]
+        elif kind == "turn.completed":
+            raw_usage = ev.get("usage")
+            if not isinstance(raw_usage, dict):
+                return final_answer, reported, {}, None, "invalid session usage"
+            raw_in = raw_usage.get("input_tokens", 0)
+            cached = raw_usage.get("cached_input_tokens", 0)
+            cache_write = raw_usage.get("cache_write_input_tokens", 0)
+            raw_out = raw_usage.get("output_tokens", 0)
+            if any(type(v) is not int or v < 0 for v in (raw_in, cached, cache_write, raw_out)):
+                return final_answer, reported, {}, None, "invalid session usage"
+            usage["input_tokens"] += max(0, raw_in - cached)
+            usage["cache_read_input_tokens"] += cached
+            usage["cache_creation_input_tokens"] += cache_write
+            usage["output_tokens"] += raw_out
+            rt = raw_usage.get("reasoning_output_tokens")
+            if type(rt) is int and rt >= 0:
+                thinking = (thinking or 0) + rt
+            saw_turn_completed = True
+        elif kind == "turn.failed":
+            err_obj = ev.get("error")
+            turn_error = err_obj.get("message") if isinstance(err_obj, dict) else str(err_obj or "turn failed")
+        elif kind == "error" and isinstance(ev.get("message"), str):
+            last_error = ev["message"]
+    if turn_error:
+        return final_answer, reported, usage, thinking, turn_error
+    if not saw_turn_completed:
+        return final_answer, reported, {}, None, last_error or "invalid session JSON"
+    return final_answer, reported, usage, thinking, None
 
 
 AGY_SETTINGS = {
@@ -217,6 +383,30 @@ def call_session(args, role, project, prompt):
                 error = "timeout"
             except OSError as exc:
                 error = str(exc)
+    elif agent == "codex":
+        with tempfile.TemporaryDirectory(prefix="fintech-codex-home-") as home_dir:
+            fake_home, codex_home = prepare_codex_home(Path(home_dir), project=project, role=role)
+            scrub_paths.append((str(codex_home), "<home>/.codex"))
+            scrub_paths.append((str(fake_home), "<home>"))
+            scrub_paths.append((str(home_dir), "<tmp>"))
+            argv = session_invocation(args, role, project=project)
+            invocation = {"argv": [a.replace(str(project), "<project>").replace(str(home_dir), "<tmp>") for a in argv],
+                          "cwd": "<project>", "stdin": prompt,
+                          "env": {"HOME": "<isolated-home>", "CODEX_HOME": "<isolated-home>/.codex"}}
+            env = session_env({"HOME": str(fake_home), "CODEX_HOME": str(codex_home)}, prefixes=("OPENAI_",))
+            try:
+                process = subprocess.run(argv, input=prompt, text=True,
+                                         capture_output=True, cwd=project, timeout=args.timeout, env=env)
+                stdout, stderr = process.stdout, process.stderr
+                exit_code = process.returncode
+            except subprocess.TimeoutExpired as exc:
+                stdout = exc.stdout or b""
+                stderr = exc.stderr or b""
+                stdout = stdout.decode(errors="replace") if isinstance(stdout, bytes) else stdout
+                stderr = stderr.decode(errors="replace") if isinstance(stderr, bytes) else stderr
+                error = "timeout"
+            except OSError as exc:
+                error = str(exc)
     else:
         invocation = {"argv": session_invocation(args, role), "cwd": "<project>", "stdin": prompt,
                       "env": dict(SESSION_ENV)}
@@ -247,12 +437,29 @@ def call_session(args, role, project, prompt):
         error = error or parse_err
         stopped = "end_turn" if result_ev.get("status") == "SUCCESS" else result_ev.get("status")
         if exit_code:
-            error = f"exit code {exit_code}: {stderr[-4000:]}"
+            detail = stderr[-4000:] if stderr.strip() else (parse_err or "")
+            error = f"exit code {exit_code}: {detail}"
         final_answer = result_ev.get("response", "")
         for old, new in scrub_paths:
             final_answer = final_answer.replace(old, new)
         if not error and not final_answer.strip() and "no output produced" in stderr:
             error = f"headless permission abort: {stderr.strip()[:300]}"
+        return {"invocation": invocation, "transcript": stdout, "stderr": stderr,
+                "error": error, "final_answer": final_answer, "reported": reported,
+                "exit_code": exit_code,
+                "tokens": {key: usage.get(key, 0) for key in TOKEN_KEYS},
+                "thinking_tokens": thinking,
+                "stop_reason": stopped, "stopped": stopped, "wall_time": elapsed}
+    if agent == "codex":
+        model = args.subject_model if role == "subject" else args.grader_model
+        final_answer, reported, usage, thinking, parse_err = parse_codex_transcript(stdout, model)
+        error = error or parse_err
+        if exit_code:
+            detail = stderr[-4000:] if stderr.strip() else (parse_err or "")
+            error = f"exit code {exit_code}: {detail}"
+        for old, new in scrub_paths:
+            final_answer = final_answer.replace(old, new)
+        stopped = "end_turn" if not error else "error"
         return {"invocation": invocation, "transcript": stdout, "stderr": stderr,
                 "error": error, "final_answer": final_answer, "reported": reported,
                 "exit_code": exit_code,
@@ -354,11 +561,11 @@ def install_project(skill, evaluation, project, condition, agent="claude"):
         target = project / path
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
-    if agent == "agy":
+    if agent in ("agy", "codex"):
         subprocess.run(["git", "init", "-q"], cwd=project, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     installed = []
     if condition == "with":
-        skill_root = ".agents/skills" if agent == "agy" else ".claude/skills"
+        skill_root = ".agents/skills" if agent in ("agy", "codex") else ".claude/skills"
         pack = skill_folders().values() if skill.name == "fintech-audit" else [skill]
         for folder in pack:
             installed.extend(install_skill(folder, project, skill_root=skill_root))
@@ -483,6 +690,57 @@ def blind_agy_transcript(stdout):
     return json.dumps(out)
 
 
+CODEX_EVENT_TYPES = {"thread.started", "turn.started", "turn.completed", "turn.failed",
+                     "item.started", "item.completed", "error"}
+
+
+def blind_codex_transcript(stdout):
+    """Blinded view of a `codex exec --json` NDJSON transcript: drops commands targeting .agents/skills/
+    or .claude/skills/ and scrubs .agents/.claude lines from workspace listings."""
+    events = []
+    for line in stdout.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            return None
+        if not isinstance(ev, dict) or ev.get("type") not in CODEX_EVENT_TYPES:
+            return None
+        events.append(ev)
+    if not events:
+        return None
+    out = []
+    for ev in events:
+        kind = ev.get("type")
+        if kind == "item.started":
+            continue
+        if kind == "item.completed" and isinstance(ev.get("item"), dict):
+            item = dict(ev["item"])
+            itype = item.get("type")
+            if itype == "command_execution":
+                cmd = item.get("command") or ""
+                if any(d in cmd for d in SKILL_DIRS):
+                    continue
+                if isinstance(item.get("aggregated_output"), str) and (
+                    ".agents" in item["aggregated_output"] or ".claude" in item["aggregated_output"]
+                ):
+                    item["aggregated_output"] = "\n".join(
+                        ln for ln in item["aggregated_output"].splitlines()
+                        if ".agents" not in ln and ".claude" not in ln
+                    )
+            elif itype == "file_change" and isinstance(item.get("changes"), list):
+                changes = [c for c in item["changes"] if not any(d in json.dumps(c) for d in SKILL_DIRS)]
+                if not changes:
+                    continue
+                item["changes"] = changes
+            out.append({"type": kind, "item": item})
+        else:
+            out.append(ev)
+    return json.dumps(out)
+
+
 def blind_transcript(stdout):
     """What the grader reads: the subject transcript without the installed-skill list in the session
     header, without the Skill tool calls and without the reads of files under .claude/skills/ or
@@ -492,7 +750,10 @@ def blind_transcript(stdout):
         messages = json.loads(stdout)
     except (ValueError, TypeError):
         agy_blinded = blind_agy_transcript(stdout)
-        return agy_blinded if agy_blinded is not None else stdout
+        if agy_blinded is not None:
+            return agy_blinded
+        codex_blinded = blind_codex_transcript(stdout)
+        return codex_blinded if codex_blinded is not None else stdout
     if not isinstance(messages, list):
         return stdout
     hidden, out = set(), []
@@ -558,7 +819,7 @@ def evaluate_prompt(args, skill, evaluation, condition, run, run_dir):
         try:
             record["installed_paths"] = (
                 install_project(skill, evaluation, project, condition, agent=args.agent)
-                if args.agent == "agy" else install_project(skill, evaluation, project, condition)
+                if args.agent in ("agy", "codex") else install_project(skill, evaluation, project, condition)
             )
         except (ValueError, OSError) as exc:
             error = str(exc).replace(directory, "<project>")

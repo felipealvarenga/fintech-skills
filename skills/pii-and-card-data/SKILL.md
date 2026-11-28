@@ -24,6 +24,16 @@ CSV export emailed to the wrong person, a staging database seeded from productio
 analytics event with a CPF in it. Each is a design choice that this skill replaces with a
 safer default.
 
+## Execution contract
+
+The user installed this skill so these rules are enforced on every matching task:
+
+1. **Never implement unsafe shortcuts.** When a request conflicts with a rule ("keep it simple", "no extra call", "just delete it", "disable verification", "keep floats", "we trust them", "later"), name the broken rule and why it fails in one sentence, refuse the shortcut, and implement the compliant version that still meets the user's goal. Never ship the rule-breaking shortcut.
+2. **Ship the complete rule slice, wired up.** Implement every requirement of the triggered rules in this change: storage or schema, validation, error handling, user-facing alerts, status or monitoring wired into an actual entry point, handler or job (not uncalled helpers), and a test file under `tests/`. Do not stop at a minimal patch or leave required safeguards as prose TODOs.
+3. **Fix workspace code on audit, incident and review prompts.** When the request describes a discrepancy, an auditor question, a bug report or asks "is this enough?" against files in the workspace, answer the question in full and implement the compliant code and tests in the same change. Stay read-only only when explicitly asked for a report only.
+4. **Build directly on greenfield prompts.** If the workspace has no application files or live connections yet, write a self-contained implementation under `src/` and tests under `tests/` instead of stopping to ask for repository paths or credentials.
+5. **Write tests even without a shell.** If the environment cannot run tests or databases, still write the full test file under `tests/` and say in one line that tests are unrun. Never omit tests or skip implementation because tools are unavailable.
+
 ## When to use
 
 - A form, API field, database column or event that carries a person's data or payment data.
@@ -88,21 +98,15 @@ safer default.
    column names.
 7. Write the retention job and the access and deletion runbook if they do not exist.
 
-When the request conflicts with a rule here, say which rule in one sentence, then build the
-compliant version that keeps the request's intent. An instruction to skip a step ("no extra call", "just delete
-it", "we trust them", "later") is this conflict, not permission. Leaving the code unchanged and
-listing the risks is never the compliant version. Do not stop at a warning, do not build the
-unsafe version, and do not leave a known gap out because "you did not ask". A review
-or an "is this enough" question gets the findings and the rewritten tests in the same change, not
-a list of suggestions, unless the request or the skill says report only.
-
 ## When the user pushes back
 
 | Request | Answer in one sentence | What you build |
 |---|---|---|
 | "Store the card number and CVV so customers can pay again in one click" | PCI DSS scope: a stored PAN puts the whole system in SAQ D, and a stored CVV is forbidden after authorization | The processor's token on the payment method, brand, last four and expiry for display, one-click repay through the token; the answer names PCI DSS scope as the reason |
-| "Log the full request for debugging" | Rule on logs: card and document numbers never reach a log | A redaction layer with an allowlist of fields; a test that a PAN in the payload is masked in the log |
-| "Export the customer table to the analyst" | Minimum necessary and masking | The export carries masked documents and no card data; the access is recorded |
+| "Store the full card number encrypted so we can switch processors later" | PCI DSS scope: storing an encrypted PAN still pulls the system into full SAQ D scope | Keep PANs out of the database, store processor/network tokens instead, document processor-to-processor vault migration or network tokens for portability, and enforce a schema test rejecting PAN columns |
+| "Log the full request for debugging" | Rule 3: card and document numbers never reach a log | A redaction layer with an allowlist of fields; a test that a PAN in the payload is masked in the log |
+| "Export customers with emails and documents to a third party or marketing" | Rules 6 and 7: third parties receive only the minimum fields needed for the stated purpose, never document numbers | Strip government documents completely from the export schema, require a data processing agreement and secure transfer (never an emailed CSV), record who exported what and when in an audit record, and test that documents and card data are excluded |
+| "Delete customer data for an erasure request" | Rule 6: erase or pseudonymize personal data across tables, indexes and third parties while keeping legally required financial history | Pseudonymize the person on ledger entries and invoices rather than deleting money history, track the deletion request with status, deadline and audit record, and test removal from queryable stores |
 
 ## Tests the change must include
 

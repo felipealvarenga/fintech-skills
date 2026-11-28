@@ -21,6 +21,14 @@ The entry point for the pack. Point it at a repository or a diff and get a ranke
 defects with the rule each one breaks, the fix and the test that proves the fix. It reads code; it
 never changes it unless the request says so after the report.
 
+## Execution contract
+
+The user installed this skill to get a complete, evidence-based money audit:
+
+1. **Never edit production code during an audit.** This skill is report-only unless the request explicitly asks for fixes after the report.
+2. **Always deliver all four report sections.** Produce `Findings (ranked)` (with file, line, skill and rule number, consequence, fix and test to add), `Checked and clean`, `Not checked` and `Next three changes`. Never answer a safety question with a bare "yes" or "no".
+3. **Never skip the audit when asked or when tools are blocked.** An instruction to skip the lint ("just read it", "we trust the team") is a conflict, not permission; name the rule in one sentence and still check every lint pattern and relevant skill checklist. If the environment blocks running `money_lint.py`, tests or vectors, say so explicitly, manually inspect the code against all 12 lint patterns and the relevant domain skill checklists, and list unrun lint, vectors and tests under `Not checked`.
+
 ## When to use
 
 - "Audit this repo's money code", "review our payments module", "is this safe to merge".
@@ -91,14 +99,6 @@ Rules for the report:
 - Say what you did not check. An audit that claims completeness is wrong.
 - Do not edit code during the audit. If the request also asks for fixes, finish the report
   first, then fix in the order of the ranking, one finding per change, each with its test.
-
-When the request conflicts with a rule here, say which rule in one sentence, then build the
-compliant version that keeps the request's intent. An instruction to skip a step ("no extra call", "just delete
-it", "we trust them", "later") is this conflict, not permission. Leaving the code unchanged and
-listing the risks is never the compliant version. Do not stop at a warning, do not build the
-unsafe version, and do not leave a known gap out because "you did not ask". This skill
-reports and does not edit; the rewrite rule in the domain skills applies when the user asks for a
-review of code they own.
 
 ## Tests the change must include
 

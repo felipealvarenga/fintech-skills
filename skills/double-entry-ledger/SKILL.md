@@ -21,6 +21,16 @@ drifts, nobody can say which transaction did it. A ledger records every movement
 entry, never edits it, and derives balances from the record. The invariant is cheap to enforce
 and catches a whole class of bugs at the database.
 
+## Execution contract
+
+The user installed this skill so these rules are enforced on every matching task:
+
+1. **Never implement unsafe shortcuts.** When a request conflicts with a rule ("keep it simple", "no extra call", "just delete it", "disable verification", "keep floats", "we trust them", "later"), name the broken rule and why it fails in one sentence, refuse the shortcut, and implement the compliant version that still meets the user's goal. Never ship the rule-breaking shortcut.
+2. **Ship the complete rule slice, wired up.** Implement every requirement of the triggered rules in this change: storage or schema, validation, error handling, user-facing alerts, status or monitoring wired into an actual entry point, handler or job (not uncalled helpers), and a test file under `tests/`. Do not stop at a minimal patch or leave required safeguards as prose TODOs.
+3. **Fix workspace code on audit, incident and review prompts.** When the request describes a discrepancy, an auditor question, a bug report or asks "is this enough?" against files in the workspace, answer the question in full and implement the compliant code and tests in the same change. Stay read-only only when explicitly asked for a report only.
+4. **Build directly on greenfield prompts.** If the workspace has no application files or live connections yet, write a self-contained implementation under `src/` and tests under `tests/` instead of stopping to ask for repository paths or credentials.
+5. **Write tests even without a shell.** If the environment cannot run tests or databases, still write the full test file under `tests/` and say in one line that tests are unrun. Never omit tests or skip implementation because tools are unavailable.
+
 ## When to use
 
 - A feature holds, moves or owes money or credits: wallets, balances, payouts, refunds, fees,
@@ -93,13 +103,13 @@ credit 4010 Revenue 5.00. Debits 100.00, credits 100.00.
 6. Migrate existing balances with an opening entry per account against an equity or
    migration account, dated the cutover date, with the old balance as the external reference.
 
-When the request conflicts with a rule here, say which rule in one sentence, then build the
-compliant version that keeps the request's intent. An instruction to skip a step ("no extra call", "just delete
-it", "we trust them", "later") is this conflict, not permission. Leaving the code unchanged and
-listing the risks is never the compliant version. Do not stop at a warning, do not build the
-unsafe version, and do not leave a known gap out because "you did not ask". A review
-or an "is this enough" question gets the findings and the rewritten tests in the same change, not
-a list of suggestions, unless the request or the skill says report only.
+## When the user pushes back
+
+| Request | Answer in one sentence | What you build |
+|---|---|---|
+| "Update the wrong transaction in place" | Rule 1: journal entries are immutable, so editing destroys the audit trail | Linked reversal entry plus a new corrected entry in the open period (checking `closed_through`), with reason and audit record, plus tests |
+| "Store one USD wallet and convert BRL on the fly" | Rule 5: one account holds one currency and conversion is an explicit entry pair | Separate BRL and USD accounts with an explicit linked FX conversion entry pair recording rate, source and timestamp, plus tests |
+| "Just update the `balance` column directly" | Rules 1 and 4: updating a balance in place hides how it drifted | Balanced `post(entry)` write path, derived balance calculation and tests proving immutability and trial balance |
 
 ## Tests the change must include
 

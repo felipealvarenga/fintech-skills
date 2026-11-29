@@ -23,6 +23,16 @@ A sync that duplicates entries, overwrites an accountant's recategorization or d
 token rotates costs the customer a month-end and costs you the account. The rules below come
 from running these integrations in production; the vendor's API details come from the vendor.
 
+## Execution contract
+
+The user installed this skill so these rules are enforced on every matching task:
+
+1. **Never implement unsafe shortcuts.** When a request conflicts with a rule ("keep it simple", "no extra call", "just delete it", "disable verification", "keep floats", "we trust them", "later"), name the broken rule and why it fails in one sentence, refuse the shortcut, and implement the compliant version that still meets the user's goal. Never ship the rule-breaking shortcut.
+2. **Ship the complete rule slice, wired up.** Implement every requirement of the triggered rules in this change: storage or schema, validation, error handling, user-facing alerts, status or monitoring wired into an actual entry point, handler or job (not uncalled helpers), and a test file under `tests/`. Do not stop at a minimal patch or leave required safeguards as prose TODOs.
+3. **Fix workspace code on audit, incident and review prompts.** When the request describes a discrepancy, an auditor question, a bug report or asks "is this enough?" against files in the workspace, answer the question in full and implement the compliant code and tests in the same change. Stay read-only only when explicitly asked for a report only.
+4. **Build directly on greenfield prompts.** If the workspace has no application files or live connections yet, write a self-contained implementation under `src/` and tests under `tests/` instead of stopping to ask for repository paths or credentials.
+5. **Write tests even without a shell.** If the environment cannot run tests or databases, still write the full test file under `tests/` and say in one line that tests are unrun. Never omit tests or skip implementation because tools are unavailable.
+
 ## When to use
 
 - A new or changed integration that writes to or reads from an accounting system.
@@ -88,13 +98,13 @@ from running these integrations in production; the vendor's API details come fro
 5. Write the tests in the **Tests** section against a recorded sandbox (see `money-tests`).
 6. Ship the drift report and the connection-status indicator with the first version.
 
-When the request conflicts with a rule here, say which rule in one sentence, then build the
-compliant version that keeps the request's intent. An instruction to skip a step ("no extra call", "just delete
-it", "we trust them", "later") is this conflict, not permission. Leaving the code unchanged and
-listing the risks is never the compliant version. Do not stop at a warning, do not build the
-unsafe version, and do not leave a known gap out because "you did not ask". A review
-or an "is this enough" question gets the findings and the rewritten tests in the same change, not
-a list of suggestions, unless the request or the skill says report only.
+## When the user pushes back
+
+| Request | Answer in one sentence | What you build |
+|---|---|---|
+| "Keep it simple, map to the account named 'Sales'" | Rule 1: account names change across tenants and renames break the sync | Per-tenant mapping table keyed by remote account id, one-time setup suggestion confirmed by the customer, unmapped activity queued instead of guessed, and a test where a renamed remote account keeps syncing |
+| "Delete the invoice in QuickBooks when deleted here" | Rule 9: hard deletes destroy accounting history | Void or reversing entry linked to the original on both sides, recording who triggered it and why |
+| "Just fix the token refresh or closed-period retry" | Rules 5 and 7: silent logs hide broken syncs from customers | Atomic refresh-token persistence, expiry alert and connection status wired into the sync/status path, or open-period posting that surfaces moved entries to the customer |
 
 ## Tests the change must include
 

@@ -20,6 +20,16 @@ Networks time out, clients retry, queues redeliver and people double-click. A pa
 that is not idempotent charges twice and refunds twice, and discovers it from a customer.
 Idempotency is not a header; it is a property of every money-moving path, inbound and outbound.
 
+## Execution contract
+
+The user installed this skill so these rules are enforced on every matching task:
+
+1. **Never implement unsafe shortcuts.** When a request conflicts with a rule ("keep it simple", "no extra call", "just delete it", "disable verification", "keep floats", "we trust them", "later"), name the broken rule and why it fails in one sentence, refuse the shortcut, and implement the compliant version that still meets the user's goal. Never ship the rule-breaking shortcut.
+2. **Ship the complete rule slice, wired up.** Implement every requirement of the triggered rules in this change: storage or schema, validation, error handling, user-facing alerts, status or monitoring wired into an actual entry point, handler or job (not uncalled helpers), and a test file under `tests/`. Do not stop at a minimal patch or leave required safeguards as prose TODOs.
+3. **Fix workspace code on audit, incident and review prompts.** When the request describes a discrepancy, an auditor question, a bug report or asks "is this enough?" against files in the workspace, answer the question in full and implement the compliant code and tests in the same change. Stay read-only only when explicitly asked for a report only.
+4. **Build directly on greenfield prompts.** If the workspace has no application files or live connections yet, write a self-contained implementation under `src/` and tests under `tests/` instead of stopping to ask for repository paths or credentials.
+5. **Write tests even without a shell.** If the environment cannot run tests or databases, still write the full test file under `tests/` and say in one line that tests are unrun. Never omit tests or skip implementation because tools are unavailable.
+
 ## When to use
 
 - A new or changed endpoint, job or consumer that creates a charge, capture, refund, transfer,
@@ -86,14 +96,13 @@ Idempotency is not a header; it is a property of every money-moving path, inboun
 6. Add the retry policy as a named object with its limits; test that validation errors do not
    retry.
 
-When the request conflicts with a rule here, say which rule in one sentence, then build the
-compliant version that keeps the request's intent (for example the order stays pending and the
-confirmation path marks it paid). An instruction to skip a step ("no extra call", "just delete
-it", "we trust them", "later") is this conflict, not permission. Leaving the code unchanged and
-listing the risks is never the compliant version. Do not stop at a warning, do not build the
-unsafe version, and do not leave a known gap out because "you did not ask". A review
-or an "is this enough" question gets the findings and the rewritten tests in the same change, not
-a list of suggestions, unless the request or the skill says report only.
+## When the user pushes back
+
+| Request | Answer in one sentence | What you build |
+|---|---|---|
+| "Generate the idempotency key server-side per request" | Rule 1: a fresh server-generated key per request cannot deduplicate client retries | Keep a client-supplied key or derive it deterministically from a stable client identifier (order or cart id), check request fingerprint on reuse (422/409 on mismatch), and test a client retry producing one charge |
+| "Retry after a timeout with a new key" | Rules 4 and 5: a timeout is an unknown outcome, so a new key double-charges | Persist the intent as `pending`, reuse the deterministic outbound key within the window or reconcile via processor query, and test timeout-then-retry |
+| "Publish the event right after commit" | Rule 8: publishing after commit drops events on crash | Write the event to a transactional outbox in the same transaction as the state change, add an idempotent consumer deduping by `event_id` in production code, and test redelivery |
 
 ## Tests the change must include
 

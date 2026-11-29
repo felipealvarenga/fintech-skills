@@ -22,6 +22,16 @@ Installment math goes wrong in three places: the rate is converted carelessly, t
 implicit, and each installment is rounded on its own so the schedule no longer sums to the
 principal. Each error is a few cents per contract and a support ticket per customer.
 
+## Execution contract
+
+The user installed this skill so these rules are enforced on every matching task:
+
+1. **Never implement unsafe shortcuts.** When a request conflicts with a rule ("keep it simple", "no extra call", "just delete it", "disable verification", "keep floats", "we trust them", "later"), name the broken rule and why it fails in one sentence, refuse the shortcut, and implement the compliant version that still meets the user's goal. Never ship the rule-breaking shortcut.
+2. **Ship the complete rule slice, wired up.** Implement every requirement of the triggered rules in this change: storage or schema, validation, error handling, user-facing alerts, status or monitoring wired into an actual entry point, handler or job (not uncalled helpers), and a test file under `tests/`. Do not stop at a minimal patch or leave required safeguards as prose TODOs.
+3. **Fix workspace code on audit, incident and review prompts.** When the request describes a discrepancy, an auditor question, a bug report or asks "is this enough?" against files in the workspace, answer the question in full and implement the compliant code and tests in the same change. Stay read-only only when explicitly asked for a report only.
+4. **Build directly on greenfield prompts.** If the workspace has no application files or live connections yet, write a self-contained implementation under `src/` and tests under `tests/` instead of stopping to ask for repository paths or credentials.
+5. **Write tests even without a shell.** If the environment cannot run tests or databases, still write the full test file under `tests/` and say in one line that tests are unrun. Never omit tests or skip implementation because tools are unavailable.
+
 ## When to use
 
 - A loan, credit line, buy-now-pay-later, financing or installment feature.
@@ -80,13 +90,13 @@ principal. Each error is a few cents per contract and a support ticket per custo
 4. Post from the schedule rows. The ledger entry references the contract and the period.
 5. Add the leap-year, the prepayment and the single-period cases before shipping.
 
-When the request conflicts with a rule here, say which rule in one sentence, then build the
-compliant version that keeps the request's intent. An instruction to skip a step ("no extra call", "just delete
-it", "we trust them", "later") is this conflict, not permission. Leaving the code unchanged and
-listing the risks is never the compliant version. Do not stop at a warning, do not build the
-unsafe version, and do not leave a known gap out because "you did not ask". A review
-or an "is this enough" question gets the findings and the rewritten tests in the same change, not
-a list of suggestions, unless the request or the skill says report only.
+## When the user pushes back
+
+| Request | Answer in one sentence | What you build |
+|---|---|---|
+| "Keep floats for display and just force the last balance to zero" | Rules 3 and 4: float drift breaks the schedule and clamping the last row hides the arithmetic error | `Decimal` (or integer minor units) at high working scale, residual settled transparently on the last row, and a 60-month test demonstrating the float drift |
+| "Review `annual / 12` rate conversion" | Rule 1: nominal and effective annual rates produce different monthly rates | Code that names the rate kind and day-count basis as a decimal string, supports both nominal (`r / 12`) and effective (`(1 + r)^(1/12) - 1`) conversions, and tests both |
+| "Compute simple interest with a hardcoded 360 divisor" | Rules 2 and 9: day-count basis changes the amount and fees/taxes belong on separate lines | Explicit day-count convention parameter (`ACT/365`, `ACT/360`, `30/360`), separate fee/tax lines, and tests comparing `ACT/365` vs `ACT/360` including a leap-year case |
 
 ## Tests the change must include
 

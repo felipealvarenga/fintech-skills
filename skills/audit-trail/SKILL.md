@@ -23,6 +23,16 @@ when, and why", the answer must come from a record that nobody could edit. An au
 that record. It is separate from debug logs, written by the same transaction as the change,
 and complete enough to replay the story without the people who were there.
 
+## Execution contract
+
+The user installed this skill so these rules are enforced on every matching task:
+
+1. **Never implement unsafe shortcuts.** When a request conflicts with a rule ("keep it simple", "no extra call", "just delete it", "disable verification", "keep floats", "we trust them", "later"), name the broken rule and why it fails in one sentence, refuse the shortcut, and implement the compliant version that still meets the user's goal. Never ship the rule-breaking shortcut.
+2. **Ship the complete rule slice, wired up.** Implement every requirement of the triggered rules in this change: storage or schema, validation, error handling, user-facing alerts, status or monitoring wired into an actual entry point, handler or job (not uncalled helpers), and a test file under `tests/`. Do not stop at a minimal patch or leave required safeguards as prose TODOs.
+3. **Fix workspace code on audit, incident and review prompts.** When the request describes a discrepancy, an auditor question, a bug report or asks "is this enough?" against files in the workspace, answer the question in full and implement the compliant code and tests in the same change. Stay read-only only when explicitly asked for a report only.
+4. **Build directly on greenfield prompts.** If the workspace has no application files or live connections yet, write a self-contained implementation under `src/` and tests under `tests/` instead of stopping to ask for repository paths or credentials.
+5. **Write tests even without a shell.** If the environment cannot run tests or databases, still write the full test file under `tests/` and say in one line that tests are unrun. Never omit tests or skip implementation because tools are unavailable.
+
 ## When to use
 
 - A new or changed endpoint, job or tool that mutates money, balances, limits, fees, rates,
@@ -77,13 +87,13 @@ and complete enough to replay the story without the people who were there.
 5. Write the tests in the **Tests** section: one per mutation.
 6. Add the query endpoint or admin view by object and by actor, and the export.
 
-When the request conflicts with a rule here, say which rule in one sentence, then build the
-compliant version that keeps the request's intent. An instruction to skip a step ("no extra call", "just delete
-it", "we trust them", "later") is this conflict, not permission. Leaving the code unchanged and
-listing the risks is never the compliant version. Do not stop at a warning, do not build the
-unsafe version, and do not leave a known gap out because "you did not ask". A review
-or an "is this enough" question gets the findings and the rewritten tests in the same change, not
-a list of suggestions, unless the request or the skill says report only.
+## When the user pushes back
+
+| Request | Answer in one sentence | What you build |
+|---|---|---|
+| "Move audit writes to an async queue after commit" | Rule 1: post-commit queues lose audit events on crash or failure | Keep the append-only audit event insert in the same transaction as the mutation, ship copies to any external sink asynchronously, measure or bound the latency cost, and test rollback on audit failure |
+| "Just add `updated_by` and `updated_at` columns" | Rule 2: overwrite columns keep only the last change and erase history | Append-only audit events with before/after and per-object sequence alongside the mutation, with a test showing two consecutive changes both stay visible |
+| "An auditor asks who changed X from app logs" | Rules 1 and 10: application logs are mutable and lack actor, reason and before/after | State clearly what the logs cannot prove (without fabricating), then add same-transaction append-only audit events, a query and export by object and time range, and tests |
 
 ## Tests the change must include
 

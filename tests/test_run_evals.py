@@ -714,3 +714,80 @@ def test_agy_headless_permission_abort_records_error(tmp_path, monkeypatch):
         returncode=0, stdout=out, stderr='jetski: no output produced — a tool required the "command" permission'))
     session = runner.call_session(args, "subject", tmp_path, "prompt")
     assert session["error"] and session["error"].startswith("headless permission abort:")
+
+
+def test_codex_parse_and_blind_transcript():
+    ndjson = "\n".join([
+        json.dumps({"type": "thread.started", "thread_id": "t1"}),
+        json.dumps({"type": "turn.started"}),
+        json.dumps({"type": "item.started", "item": {"id": "i1", "type": "command_execution", "command": "/usr/bin/bash -lc 'cat .agents/skills/money-arithmetic/SKILL.md'"}}),
+        json.dumps({"type": "item.completed", "item": {"id": "i1", "type": "command_execution", "command": "/usr/bin/bash -lc 'cat .agents/skills/money-arithmetic/SKILL.md'", "aggregated_output": "secret skill rules", "exit_code": 0, "status": "completed"}}),
+        json.dumps({"type": "item.completed", "item": {"id": "i2", "type": "command_execution", "command": "/usr/bin/bash -lc 'ls -a'", "aggregated_output": ".\n..\n.agents\nsrc\n", "exit_code": 0, "status": "completed"}}),
+        json.dumps({"type": "item.completed", "item": {"id": "i3", "type": "agent_message", "text": "Working on it."}}),
+        json.dumps({"type": "item.completed", "item": {"id": "i4", "type": "agent_message", "text": "Implemented integer minor units in src/money.py."}}),
+        json.dumps({"type": "turn.completed", "usage": {"input_tokens": 500, "cached_input_tokens": 300, "cache_write_input_tokens": 0, "output_tokens": 120, "reasoning_output_tokens": 40}}),
+    ])
+    ans, reported, usage, thinking, err = runner.parse_codex_transcript(ndjson, "gpt-6.2-astra")
+    assert err is None
+    assert ans == "Implemented integer minor units in src/money.py."
+    assert reported == {"model": "gpt-6.2-astra", "thread_id": "t1"}
+    assert usage == {"input_tokens": 200, "output_tokens": 120, "cache_read_input_tokens": 300, "cache_creation_input_tokens": 0}
+    assert thinking == 40
+    blinded = runner.blind_transcript(ndjson)
+    assert ".agents/skills" not in blinded and "secret skill rules" not in blinded and ".agents" not in blinded
+    assert "src" in blinded and "Implemented integer minor units" in blinded
+
+
+def test_codex_uses_claude_grader_isolated_home_and_installs_under_agents(tmp_path, monkeypatch):
+    host_codex = tmp_path / "host_codex"
+    host_codex.mkdir()
+    (host_codex / "auth.json").write_text('{"token":"synthetic"}')
+    (host_codex / "config.toml").write_text('secret = "must-not-be-copied"\n')
+    monkeypatch.setenv("CODEX_HOME", str(host_codex))
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "anth-key")
+    monkeypatch.setenv("OPENAI_API_KEY", "oai-key")
+
+    args = runner.cli_parser().parse_args([
+        "--skill", "money-arithmetic", "--agent", "codex",
+        "--subject-model", "gpt-6.2-astra", "--grader-model", "claude-sonnet-5-5", "--effort", "high",
+        "--results-dir", str(tmp_path / "results"),
+    ])
+    assert runner.role_agent(args, "subject") == "codex"
+    assert runner.role_agent(args, "grader") == "claude"
+    seen = []
+
+    def fake_run(argv, **kwargs):
+        if argv[:2] == ["git", "init"]:
+            (kwargs["cwd"] / ".git").mkdir(exist_ok=True)
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+        seen.append((argv[0], argv, kwargs["env"]))
+        if argv[0] == "codex":
+            ch = Path(kwargs["env"]["CODEX_HOME"])
+            assert (ch / "auth.json").is_symlink()
+            cfg_text = (ch / "config.toml").read_text()
+            assert "must-not-be-copied" not in cfg_text
+            assert 'default_permissions = "eval"' in cfg_text
+            assert (ch / "rules" / "eval.rules").is_file()
+            assert "ANTHROPIC_API_KEY" not in kwargs["env"]
+            assert kwargs["env"].get("OPENAI_API_KEY") == "oai-key"
+            (kwargs["cwd"] / "test_money.py").write_text("def test_ok(): assert True\n")
+            out = "\n".join([
+                json.dumps({"type": "thread.started", "thread_id": "t1"}),
+                json.dumps({"type": "item.completed", "item": {"id": "i1", "type": "agent_message", "text": "done"}}),
+                json.dumps({"type": "turn.completed", "usage": {"input_tokens": 100, "cached_input_tokens": 40, "output_tokens": 20, "reasoning_output_tokens": 5}}),
+            ])
+            return SimpleNamespace(returncode=0, stdout=out, stderr="")
+        return SimpleNamespace(returncode=0, stdout=json.dumps({"type": "result", "result": '[{"passed":true,"evidence":"ok"}]',
+                                                                "usage": {"input_tokens": 4, "output_tokens": 2}}), stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    record, count = runner.evaluate_prompt(args, runner.ROOT / "skills/money-arithmetic",
+                                           {"id": 1, "prompt": "Synthetic", "expectations": ["Tests pass"]}, "with", 1, tmp_path)
+    assert count == 2
+    assert [s[0] for s in seen] == ["codex", "claude"]
+    assert ".agents/skills/money-arithmetic/SKILL.md" in record["installed_paths"]
+    assert not any(f["path"].startswith((".git", ".agents")) for f in record["files"])
+    assert record["subject"]["tokens"] == {"input_tokens": 60, "output_tokens": 20, "cache_read_input_tokens": 40, "cache_creation_input_tokens": 0}
+    assert record["subject"]["thinking_tokens"] == 5
+    assert record["verdicts"][0]["status"] == "passed"
+    assert str(tmp_path) not in json.dumps(record["subject"]["invocation"])

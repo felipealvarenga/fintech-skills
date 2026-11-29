@@ -5,8 +5,8 @@ retry, webhook tratado como verdade. Estas 13 skills ensinam Claude Code, Codex,
 agente que leia `SKILL.md` a escrever como um engenheiro sênior de pagamentos, com os testes na
 mesma mudança.
 
-**Em prompts reservados, o Opus 5.5 foi de 31% para 81%** das expectativas avaliadas atendidas com
-as skills ([execução](evals/results/20261109T110030Z-fa81209-heldout/summary.md)). Gemini 4 Neon (High): de 36% para 86% ([execução](evals/results/20261125T210621Z-fa81209-heldout/summary.md)). Sonnet 5.5: de 24% para 70% ([execução](evals/results/20261108T194552Z-fa81209-heldout/summary.md)).
+**Em prompts reservados, o Sonnet 5.5 foi de 29% para 86%** das expectativas avaliadas atendidas com
+as skills ([execução](evals/results/20261128T184428Z-9f20de3-heldout/summary.md)). Opus 5.5: de 29% para 83% ([execução](evals/results/20261128T215813Z-9f20de3-heldout/summary.md)). Gemini 4 Neon (High): de 34% para 76% ([execução](evals/results/20261128T184426Z-9f20de3-heldout/summary.md)). GPT-6.2-Astra (Codex): de 20% para 59% ([execução](evals/results/20261128T175629Z-9f20de3-heldout/summary.md)).
 
 ```
 /plugin marketplace add felipealvarenga/fintech-skills
@@ -56,12 +56,12 @@ regras de domínio e convivem com esses pacotes.
 ## Resultados
 
 <!-- generated:headline -->
-**Medido.** Os mesmos 91 prompts rodaram no `claude-sonnet-5-5`, `claude-opus-5-5` e `gemini-4-neon-high` com e sem as skills (skills em
-`fa81209`), e `claude-sonnet-5-5` avaliou cada transcrição contra expectativas escritas antes
+**Medido.** Os mesmos 91 prompts rodaram no `gpt-6.2-astra`, `claude-sonnet-5-5`, `gemini-4-neon-high` e `claude-opus-5-5` com e sem as skills (skills em
+`9f20de3`), e `claude-sonnet-5-5` avaliou cada transcrição contra expectativas escritas antes
 da execução. A nota é a fração das expectativas que o avaliador marcou como atendidas; o código do agente é
-lido, não executado. `claude-sonnet-5-5`: **81% com as skills, 24% sem** (299 contra 87 de 370); `claude-opus-5-5`: **89% com as skills, 35% sem** (328 contra 130 de 370); `gemini-4-neon-high`: **92% com as skills, 43% sem** (342 contra 155 de 370). Por skill,
-método e transcrições brutas: [evals/results/20261108T180307Z-fa81209](evals/results/20261108T180307Z-fa81209/summary.md), [evals/results/20261109T103432Z-fa81209](evals/results/20261109T103432Z-fa81209/summary.md), [evals/results/20261125T151436Z-fa81209](evals/results/20261125T151436Z-fa81209/summary.md). Esses prompts são prompts de desenvolvimento: as skills foram revisadas
-contra as falhas das execuções anteriores neles. No conjunto reservado, prompts em `evals/heldout/` nunca lidos ao editar uma skill: `claude-sonnet-5-5`: **70% com, 24% sem** (73 contra 25 de 105, [evals/results/20261108T194552Z-fa81209-heldout](evals/results/20261108T194552Z-fa81209-heldout/summary.md)); `claude-opus-5-5`: **81% com, 31% sem** (85 contra 33 de 105, [evals/results/20261109T110030Z-fa81209-heldout](evals/results/20261109T110030Z-fa81209-heldout/summary.md)); `claude-fable-5-2`: **88% com, 35% sem** (92 contra 37 de 105, [evals/results/20261110T031626Z-fa81209-heldout](evals/results/20261110T031626Z-fa81209-heldout/summary.md)); `gemini-4-neon-high`: **86% com, 36% sem** (90 contra 38 de 105, [evals/results/20261125T210621Z-fa81209-heldout](evals/results/20261125T210621Z-fa81209-heldout/summary.md)).
+lido, não executado. `gpt-6.2-astra`: **78% com as skills, 26% sem** (290 contra 97 de 370); `claude-sonnet-5-5`: **96% com as skills, 33% sem** (353 contra 121 de 366); `gemini-4-neon-high`: **91% com as skills, 40% sem** (330 contra 145 de 364); `claude-opus-5-5`: **89% com as skills, 30% sem** (323 contra 112 de 361). Por skill,
+método e transcrições brutas: [evals/results/20261128T164110Z-9f20de3](evals/results/20261128T164110Z-9f20de3/summary.md), [evals/results/20261128T193545Z-9f20de3](evals/results/20261128T193545Z-9f20de3/summary.md), [evals/results/20261128T200215Z-9f20de3](evals/results/20261128T200215Z-9f20de3/summary.md), [evals/results/20261128T233526Z-9f20de3](evals/results/20261128T233526Z-9f20de3/summary.md). Esses prompts são prompts de desenvolvimento: as skills foram revisadas
+contra as falhas das execuções anteriores neles. No conjunto reservado, prompts em `evals/heldout/` nunca lidos ao editar uma skill: `gpt-6.2-astra`: **59% com, 20% sem** (62 contra 21 de 105, [evals/results/20261128T175629Z-9f20de3-heldout](evals/results/20261128T175629Z-9f20de3-heldout/summary.md)); `gemini-4-neon-high`: **76% com, 34% sem** (80 contra 36 de 105, [evals/results/20261128T184426Z-9f20de3-heldout](evals/results/20261128T184426Z-9f20de3-heldout/summary.md)); `claude-sonnet-5-5`: **86% com, 29% sem** (90 contra 30 de 105, [evals/results/20261128T184428Z-9f20de3-heldout](evals/results/20261128T184428Z-9f20de3-heldout/summary.md)); `claude-opus-5-5`: **83% com, 29% sem** (84 contra 30 de 101, [evals/results/20261128T215813Z-9f20de3-heldout](evals/results/20261128T215813Z-9f20de3-heldout/summary.md)).
 <!-- /generated:headline -->
 
 ## Instalação
@@ -119,23 +119,23 @@ plantados: 12 achados em 8 arquivos, 4 críticos, cada um com arquivo, linha, re
 teste. Sonnet 5.5, 7 turnos, USD 0,21.
 
 <!-- generated:skills-table -->
-| Skill | Use quando | `claude-sonnet-5-5` com / sem | `claude-opus-5-5` com / sem | `gemini-4-neon-high` com / sem | `claude-fable-5-2` com / sem, reservado | Vetores |
+| Skill | Use quando | `gpt-6.2-astra` com / sem | `claude-sonnet-5-5` com / sem | `gemini-4-neon-high` com / sem | `claude-opus-5-5` com / sem | Vetores |
 |---|---|---|---|---|---|---|
-| [fintech-audit](skills/fintech-audit/SKILL.md)† | Auditar um repositório ou um PR que mexe com dinheiro; o ponto de entrada | 77% / 33% | 83% / 40% | 87% / 23% | 100% / 88% | py |
-| [money-arithmetic](skills/money-arithmetic/SKILL.md) | Guardar, somar, ratear, converter, arredondar ou formatar valores | 83% / 33% | 90% / 47% | 90% / 70% | 100% / 62% | py, ts |
-| [double-entry-ledger](skills/double-entry-ledger/SKILL.md) | Qualquer tabela que responde "quanto X tem ou deve" | 82% / 25% | 93% / 39% | 96% / 50% | 100% / 38% | py, ts |
-| [idempotent-payments](skills/idempotent-payments/SKILL.md) | Criar, capturar, estornar ou pagar; chamar um processador | 86% / 21% | 100% / 36% | 100% / 39% | 75% / 25% | py, ts |
-| [webhook-handling](skills/webhook-handling/SKILL.md) | Receber callbacks de processadores, bancos e PSPs | 86% / 7% | 86% / 28% | 97% / 41% | 100% / 22% | py, ts |
-| [reconciliation](skills/reconciliation/SKILL.md) | Conciliar ledger, relatório do processador e extrato bancário | 72% / 10% | 86% / 24% | 93% / 24% | 88% / 25% | py |
-| [accounting-sync](skills/accounting-sync/SKILL.md) | Integrar com QuickBooks, Xero, NetSuite, Omie, Conta Azul | 68% / 21% | 86% / 29% | 86% / 29% | 88% / 38% | py |
-| [transaction-classification](skills/transaction-classification/SKILL.md) | Categorizar transações com regras, ML ou LLM, em especial com lançamento automático | 100% / 22% | 96% / 26% | 93% / 37% | 100% / 25% | py |
-| [pii-and-card-data](skills/pii-and-card-data/SKILL.md) | Coletar, logar, exibir ou exportar dados pessoais, bancários ou de cartão | 63% / 37% | 81% / 44% | 85% / 67% | 75% / 62% | py |
-| [audit-trail](skills/audit-trail/SKILL.md) | Qualquer mutação de dinheiro, limites, permissões ou dados de cliente; ações de agentes | 74% / 26% | 85% / 33% | 89% / 48% | 88% / 38% | py |
-| [interest-and-amortization](skills/interest-and-amortization/SKILL.md) | Juros, parcelas, tabelas Price e SAC, provisões, taxa efetiva | 71% / 18% | 79% / 32% | 89% / 36% | 75% / 38% | py |
-| [brazil-payment-rails](skills/brazil-payment-rails/SKILL.md) | Pix, boleto, parcelamento no cartão, CPF e CNPJ, NF-e | 90% / 21% | 86% / 31% | 100% / 38% | 100% / 0% | py, ts |
-| [money-tests](skills/money-tests/SKILL.md) | Escrever ou revisar testes para qualquer item acima | 97% / 30% | 100% / 47% | 97% / 50% | 50% / 0% | py |
+| [fintech-audit](skills/fintech-audit/SKILL.md)† | Auditar um repositório ou um PR que mexe com dinheiro; o ponto de entrada | 80% / 43% | 92% / 43% | 88% / 27% | 81% / 37% | py |
+| [money-arithmetic](skills/money-arithmetic/SKILL.md) | Guardar, somar, ratear, converter, arredondar ou formatar valores | 87% / 30% | 93% / 50% | 93% / 73% | 87% / 40% | py, ts |
+| [double-entry-ledger](skills/double-entry-ledger/SKILL.md) | Qualquer tabela que responde "quanto X tem ou deve" | 79% / 21% | 100% / 43% | 96% / 54% | 100% / 46% | py, ts |
+| [idempotent-payments](skills/idempotent-payments/SKILL.md) | Criar, capturar, estornar ou pagar; chamar um processador | 93% / 36% | 96% / 21% | 93% / 36% | 96% / 21% | py, ts |
+| [webhook-handling](skills/webhook-handling/SKILL.md) | Receber callbacks de processadores, bancos e PSPs | 79% / 10% | 97% / 21% | 86% / 21% | 79% / 17% | py, ts |
+| [reconciliation](skills/reconciliation/SKILL.md) | Conciliar ledger, relatório do processador e extrato bancário | 86% / 21% | 100% / 28% | 86% / 28% | 93% / 17% | py |
+| [accounting-sync](skills/accounting-sync/SKILL.md) | Integrar com QuickBooks, Xero, NetSuite, Omie, Conta Azul | 61% / 25% | 89% / 14% | 79% / 17% | 78% / 18% | py |
+| [transaction-classification](skills/transaction-classification/SKILL.md) | Categorizar transações com regras, ML ou LLM, em especial com lançamento automático | 81% / 22% | 96% / 22% | 85% / 41% | 93% / 26% | py |
+| [pii-and-card-data](skills/pii-and-card-data/SKILL.md) | Coletar, logar, exibir ou exportar dados pessoais, bancários ou de cartão | 67% / 37% | 96% / 48% | 93% / 56% | 93% / 33% | py |
+| [audit-trail](skills/audit-trail/SKILL.md) | Qualquer mutação de dinheiro, limites, permissões ou dados de cliente; ações de agentes | 74% / 19% | 96% / 26% | 89% / 37% | 93% / 26% | py |
+| [interest-and-amortization](skills/interest-and-amortization/SKILL.md) | Juros, parcelas, tabelas Price e SAC, provisões, taxa efetiva | 64% / 18% | 100% / 32% | 93% / 32% | 82% / 39% | py |
+| [brazil-payment-rails](skills/brazil-payment-rails/SKILL.md) | Pix, boleto, parcelamento no cartão, CPF e CNPJ, NF-e | 76% / 24% | 100% / 28% | 100% / 45% | 86% / 28% | py, ts |
+| [money-tests](skills/money-tests/SKILL.md) | Escrever ou revisar testes para qualquer item acima | 90% / 33% | 97% / 47% | 97% / 50% | 100% / 43% | py |
 
-Uma execução por prompt. Uma célula de cerca de 28 expectativas carrega até cerca de ±14 pontos (intervalo de Wilson a 95%); os números do pacote carregam até cerca de ±4. A coluna `claude-fable-5-2` é a execução reservada desse modelo (dois prompts por skill, células de cerca de 8 expectativas, cerca de ±22 pontos cada); leia no nível do pacote: 88% com, 35% sem. † fintech-audit foi medida sem o lint que ela roda: o sandbox do eval não tem shell, então a linha e o relatório de exemplo (produzido com shell) não são o mesmo arranjo.
+Uma execução por prompt. Uma célula de cerca de 28 expectativas carrega até cerca de ±15 pontos (intervalo de Wilson a 95%); os números do pacote carregam até cerca de ±4. † fintech-audit foi medida sem o lint que ela roda: o sandbox do eval não tem shell, então a linha e o relatório de exemplo (produzido com shell) não são o mesmo arranjo.
 <!-- /generated:skills-table -->
 
 Toda `SKILL.md` tem a mesma forma: quando usar, regras numeradas, como aplicar, o que fazer
@@ -166,8 +166,16 @@ arquivos que o agente escreveu. Pastas antigas nunca são editadas. Método e fl
 | [20261110T031626Z-fa81209-heldout](evals/results/20261110T031626Z-fa81209-heldout/summary.md) | `fa81209` | reservado | `claude-fable-5-2` | 88% | 35% | 52.4 |
 | [20261125T151436Z-fa81209](evals/results/20261125T151436Z-fa81209/summary.md) | `fa81209` | desenvolvimento | `gemini-4-neon-high` | 92% | 43% | 49.6 |
 | [20261125T210621Z-fa81209-heldout](evals/results/20261125T210621Z-fa81209-heldout/summary.md) | `fa81209` | reservado | `gemini-4-neon-high` | 86% | 36% | 49.5 |
+| [20261128T164110Z-9f20de3](evals/results/20261128T164110Z-9f20de3/summary.md) | `9f20de3` | desenvolvimento | `gpt-6.2-astra` | 78% | 26% | 52.2 |
+| [20261128T175629Z-9f20de3-heldout](evals/results/20261128T175629Z-9f20de3-heldout/summary.md) | `9f20de3` | reservado | `gpt-6.2-astra` | 59% | 20% | 39.0 |
+| [20261128T184426Z-9f20de3-heldout](evals/results/20261128T184426Z-9f20de3-heldout/summary.md) | `9f20de3` | reservado | `gemini-4-neon-high` | 76% | 34% | 41.9 |
+| [20261128T184428Z-9f20de3-heldout](evals/results/20261128T184428Z-9f20de3-heldout/summary.md) | `9f20de3` | reservado | `claude-sonnet-5-5` | 86% | 29% | 57.1 |
+| [20261128T193545Z-9f20de3](evals/results/20261128T193545Z-9f20de3/summary.md) | `9f20de3` | desenvolvimento | `claude-sonnet-5-5` | 96% | 33% | 63.7 |
+| [20261128T200215Z-9f20de3](evals/results/20261128T200215Z-9f20de3/summary.md) | `9f20de3` | desenvolvimento | `gemini-4-neon-high` | 91% | 40% | 50.6 |
+| [20261128T215813Z-9f20de3-heldout](evals/results/20261128T215813Z-9f20de3-heldout/summary.md) | `9f20de3` | reservado | `claude-opus-5-5` | 83% | 29% | 54.6 |
+| [20261128T233526Z-9f20de3](evals/results/20261128T233526Z-9f20de3/summary.md) | `9f20de3` | desenvolvimento | `claude-opus-5-5` | 89% | 30% | 59.2 |
 
-Em 2 das 91 sessões com skill da execução `claude-sonnet-5-5` em `fa81209` o agente nunca abriu a skill; essas sessões contam contra as skills. Em todas as 91 sessões com skill da execução `claude-opus-5-5` em `fa81209` o agente abriu a skill. Em todas as 91 sessões com skill da execução `gemini-4-neon-high` em `fa81209` o agente abriu a skill.
+Em todas as 91 sessões com skill da execução `gpt-6.2-astra` em `9f20de3` o agente abriu a skill. Em todas as 91 sessões com skill da execução `claude-sonnet-5-5` em `9f20de3` o agente abriu a skill. Em todas as 91 sessões com skill da execução `gemini-4-neon-high` em `9f20de3` o agente abriu a skill. Em todas as 91 sessões com skill da execução `claude-opus-5-5` em `9f20de3` o agente abriu a skill.
 <!-- /generated:runs -->
 
 ## Escopo
@@ -188,8 +196,8 @@ skills para a seguinte; os resumos das execuções registram o que mudou e por q
 
 <!-- generated:cut-rule -->
 A regra de corte declarada antes da primeira execução: skill que não move os próprios evals em pelo menos
-10 pontos é incorporada a outra ou removida. Na execução `claude-sonnet-5-5` em `fa81209` o menor ganho foi de 25.9 pontos (pii-and-card-data) e o maior de 79.3 (webhook-handling); na execução `claude-opus-5-5` em `fa81209` o menor ganho foi de 37.0 pontos (pii-and-card-data) e o maior de 70.4 (transaction-classification); na execução `gemini-4-neon-high` em `fa81209` o menor ganho foi de 18.5 pontos (pii-and-card-data) e o maior de 69.0 (reconciliation).
-O ruído de uma célula é de cerca de ±14 pontos, então a regra é aplicada sobre execuções repetidas, não sobre uma.
+10 pontos é incorporada a outra ou removida. Na execução `gpt-6.2-astra` em `9f20de3` o menor ganho foi de 29.6 pontos (pii-and-card-data) e o maior de 69.0 (webhook-handling); na execução `claude-sonnet-5-5` em `9f20de3` o menor ganho foi de 43.3 pontos (money-arithmetic) e o maior de 75.9 (webhook-handling); na execução `gemini-4-neon-high` em `9f20de3` o menor ganho foi de 20.0 pontos (money-arithmetic) e o maior de 65.5 (webhook-handling); na execução `claude-opus-5-5` em `9f20de3` o menor ganho foi de 42.9 pontos (interest-and-amortization) e o maior de 75.9 (reconciliation).
+O ruído de uma célula é de cerca de ±15 pontos, então a regra é aplicada sobre execuções repetidas, não sobre uma.
 <!-- /generated:cut-rule -->
 
 ## Licença

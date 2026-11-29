@@ -263,7 +263,8 @@ def ts_ports():
     have = [s.name for s in skills_in_order() if vectors(s)[1]]
     missing = [s.name for s in skills_in_order() if not vectors(s)[1]]
     text = f"TypeScript ports exist for {', '.join(have)}"
-    return text + (f"; {', '.join(missing)} are Python only." if missing else ".")
+    verb = "is" if len(missing) == 1 else "are"
+    return text + (f"; {', '.join(missing)} {verb} Python only." if missing else ".")
 
 
 def named_runs(text):

@@ -42,8 +42,8 @@ O que você ganha nos primeiros dez minutos:
 - Um prompt, `Audit this repository's money code with fintech-skills.`, e o agente devolve o que
   corrigir com arquivo, linha, regra, correção e o teste que prova. No fixture com defeitos
   plantados: 12 achados em 8 arquivos, 4 críticos.
-- Vetores de teste com implementação de referência para toda skill, Python e TypeScript para as
-  principais. Aponte para o seu módulo de dinheiro e rode no CI.
+- Vetores de teste com implementação de referência para toda skill: Python nas 13 e TypeScript em
+  todas as 12 skills de domínio. Aponte para o seu módulo de dinheiro e rode no CI.
 - Regras que o agente segue quando escreve, não só quando revisa: testes na mesma mudança, nada de
   float para valores, uma chave de idempotência por operação, webhook verificado antes de confiar.
 - Números que você pode conferir. Toda execução é publicada com as transcrições, e os prompts
@@ -126,14 +126,14 @@ teste. Sonnet 5.5, 7 turnos, USD 0,21.
 | [double-entry-ledger](skills/double-entry-ledger/SKILL.md) | Qualquer tabela que responde "quanto X tem ou deve" | 79% / 21% | 100% / 43% | 96% / 54% | 100% / 46% | py, ts |
 | [idempotent-payments](skills/idempotent-payments/SKILL.md) | Criar, capturar, estornar ou pagar; chamar um processador | 93% / 36% | 96% / 21% | 93% / 36% | 96% / 21% | py, ts |
 | [webhook-handling](skills/webhook-handling/SKILL.md) | Receber callbacks de processadores, bancos e PSPs | 79% / 10% | 97% / 21% | 86% / 21% | 79% / 17% | py, ts |
-| [reconciliation](skills/reconciliation/SKILL.md) | Conciliar ledger, relatório do processador e extrato bancário | 86% / 21% | 100% / 28% | 86% / 28% | 93% / 17% | py |
-| [accounting-sync](skills/accounting-sync/SKILL.md) | Integrar com QuickBooks, Xero, NetSuite, Omie, Conta Azul | 61% / 25% | 89% / 14% | 79% / 17% | 78% / 18% | py |
-| [transaction-classification](skills/transaction-classification/SKILL.md) | Categorizar transações com regras, ML ou LLM, em especial com lançamento automático | 81% / 22% | 96% / 22% | 85% / 41% | 93% / 26% | py |
-| [pii-and-card-data](skills/pii-and-card-data/SKILL.md) | Coletar, logar, exibir ou exportar dados pessoais, bancários ou de cartão | 67% / 37% | 96% / 48% | 93% / 56% | 93% / 33% | py |
-| [audit-trail](skills/audit-trail/SKILL.md) | Qualquer mutação de dinheiro, limites, permissões ou dados de cliente; ações de agentes | 74% / 19% | 96% / 26% | 89% / 37% | 93% / 26% | py |
-| [interest-and-amortization](skills/interest-and-amortization/SKILL.md) | Juros, parcelas, tabelas Price e SAC, provisões, taxa efetiva | 64% / 18% | 100% / 32% | 93% / 32% | 82% / 39% | py |
+| [reconciliation](skills/reconciliation/SKILL.md) | Conciliar ledger, relatório do processador e extrato bancário | 86% / 21% | 100% / 28% | 86% / 28% | 93% / 17% | py, ts |
+| [accounting-sync](skills/accounting-sync/SKILL.md) | Integrar com QuickBooks, Xero, NetSuite, Omie, Conta Azul | 61% / 25% | 89% / 14% | 79% / 17% | 78% / 18% | py, ts |
+| [transaction-classification](skills/transaction-classification/SKILL.md) | Categorizar transações com regras, ML ou LLM, em especial com lançamento automático | 81% / 22% | 96% / 22% | 85% / 41% | 93% / 26% | py, ts |
+| [pii-and-card-data](skills/pii-and-card-data/SKILL.md) | Coletar, logar, exibir ou exportar dados pessoais, bancários ou de cartão | 67% / 37% | 96% / 48% | 93% / 56% | 93% / 33% | py, ts |
+| [audit-trail](skills/audit-trail/SKILL.md) | Qualquer mutação de dinheiro, limites, permissões ou dados de cliente; ações de agentes | 74% / 19% | 96% / 26% | 89% / 37% | 93% / 26% | py, ts |
+| [interest-and-amortization](skills/interest-and-amortization/SKILL.md) | Juros, parcelas, tabelas Price e SAC, provisões, taxa efetiva | 64% / 18% | 100% / 32% | 93% / 32% | 82% / 39% | py, ts |
 | [brazil-payment-rails](skills/brazil-payment-rails/SKILL.md) | Pix, boleto, parcelamento no cartão, CPF e CNPJ, NF-e | 76% / 24% | 100% / 28% | 100% / 45% | 86% / 28% | py, ts |
-| [money-tests](skills/money-tests/SKILL.md) | Escrever ou revisar testes para qualquer item acima | 90% / 33% | 97% / 47% | 97% / 50% | 100% / 43% | py |
+| [money-tests](skills/money-tests/SKILL.md) | Escrever ou revisar testes para qualquer item acima | 90% / 33% | 97% / 47% | 97% / 50% | 100% / 43% | py, ts |
 
 Uma execução por prompt. Uma célula de cerca de 28 expectativas carrega até cerca de ±15 pontos (intervalo de Wilson a 95%); os números do pacote carregam até cerca de ±4. † fintech-audit foi medida sem o lint que ela roda: o sandbox do eval não tem shell, então a linha e o relatório de exemplo (produzido com shell) não são o mesmo arranjo.
 <!-- /generated:skills-table -->

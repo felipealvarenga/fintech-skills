@@ -126,14 +126,14 @@ module to run them against your code.
 | double-entry-ledger | `skills/double-entry-ledger/evals/vectors/test_ledger.py` | `skills/double-entry-ledger/evals/vectors/ledger.test.ts` | `LEDGER_SOLUTION`, `LEDGER_SOLUTION_TS` | `Entry`, `Ledger`, `Posting` |
 | idempotent-payments | `skills/idempotent-payments/evals/vectors/test_idempotency.py` | `skills/idempotent-payments/evals/vectors/idempotency.test.ts` | `IDEMPOTENCY_SOLUTION`, `IDEMPOTENCY_SOLUTION_TS` | `FakeProcessor`, `FingerprintMismatch`, `IdempotencyStore`, `IllegalTransition`, `InProgress`, `PaymentService`, `RetryPolicy`, `is_retryable`, `transition` |
 | webhook-handling | `skills/webhook-handling/evals/vectors/test_webhooks.py` | `skills/webhook-handling/evals/vectors/webhooks.test.ts` | `WEBHOOK_SOLUTION`, `WEBHOOK_SOLUTION_TS` | `BadSignature`, `EventStore`, `apply_state`, `receive`, `response_status`, `sign`, `verify` |
-| reconciliation | `skills/reconciliation/evals/vectors/test_reconcile.py` | none | `RECON_SOLUTION` | `Line`, `reconcile` |
-| accounting-sync | `skills/accounting-sync/evals/vectors/test_sync.py` | none | `SYNC_SOLUTION` | `FakeAccounting`, `PeriodClosed`, `Sync`, `TokenStore`, `drift_report` |
-| transaction-classification | `skills/transaction-classification/evals/vectors/test_classification.py` | none | `CLASSIFY_SOLUTION` | `GatePolicy`, `InvalidOutput`, `Line`, `classify_with_layers`, `decide`, `normalize_merchant`, `pair_transfers`, `validate_output` |
-| pii-and-card-data | `skills/pii-and-card-data/evals/vectors/test_pii.py` | none | `BRAZIL_SOLUTION`, `PII_SOLUTION` | `luhn_check_digit`, `luhn_valid`, `make_test_cpf`, `make_test_pan`, `mask_document`, `mask_pan`, `redact`, `scan`, `schema_lint` |
-| audit-trail | `skills/audit-trail/evals/vectors/test_audit.py` | none | `AUDIT_SOLUTION` | `AuditError`, `AuditLog`, `mutate` |
-| interest-and-amortization | `skills/interest-and-amortization/evals/vectors/test_amortization.py` | none | `AMORT_SOLUTION` | `effective_to_periodic`, `price_schedule`, `sac_schedule`, `simple_interest` |
+| reconciliation | `skills/reconciliation/evals/vectors/test_reconcile.py` | `skills/reconciliation/evals/vectors/reconcile.test.ts` | `RECON_SOLUTION`, `RECON_SOLUTION_TS` | `Line`, `reconcile` |
+| accounting-sync | `skills/accounting-sync/evals/vectors/test_sync.py` | `skills/accounting-sync/evals/vectors/sync.test.ts` | `SYNC_SOLUTION`, `SYNC_SOLUTION_TS` | `FakeAccounting`, `PeriodClosed`, `Sync`, `TokenStore`, `drift_report` |
+| transaction-classification | `skills/transaction-classification/evals/vectors/test_classification.py` | `skills/transaction-classification/evals/vectors/classification.test.ts` | `CLASSIFY_SOLUTION`, `CLASSIFY_SOLUTION_TS` | `GatePolicy`, `InvalidOutput`, `Line`, `classify_with_layers`, `decide`, `normalize_merchant`, `pair_transfers`, `validate_output` |
+| pii-and-card-data | `skills/pii-and-card-data/evals/vectors/test_pii.py` | `skills/pii-and-card-data/evals/vectors/pii.test.ts` | `BRAZIL_SOLUTION`, `PII_SOLUTION`, `PII_SOLUTION_TS` | `luhn_check_digit`, `luhn_valid`, `make_test_cpf`, `make_test_pan`, `mask_document`, `mask_pan`, `redact`, `scan`, `schema_lint` |
+| audit-trail | `skills/audit-trail/evals/vectors/test_audit.py` | `skills/audit-trail/evals/vectors/audit.test.ts` | `AUDIT_SOLUTION`, `AUDIT_SOLUTION_TS` | `AuditError`, `AuditLog`, `mutate` |
+| interest-and-amortization | `skills/interest-and-amortization/evals/vectors/test_amortization.py` | `skills/interest-and-amortization/evals/vectors/amortization.test.ts` | `AMORT_SOLUTION`, `AMORT_SOLUTION_TS` | `effective_to_periodic`, `price_schedule`, `sac_schedule`, `simple_interest` |
 | brazil-payment-rails | `skills/brazil-payment-rails/evals/vectors/test_brazil.py` | `skills/brazil-payment-rails/evals/vectors/brazil.test.ts` | `BRAZIL_SOLUTION`, `BRAZIL_SOLUTION_TS` | `barcode_from_typeable_line`, `build_barcode`, `cnpj_check_digits`, `due_date_from_factor`, `factor_from_due_date`, `format_cnpj`, `mask_cpf`, `mod10`, `mod11_barcode`, `normalize_cnpj`, `typeable_line`, `validate_barcode`, `validate_cnpj`, `validate_cpf` |
-| money-tests | `skills/money-tests/evals/vectors/test_money_tests.py` | none | `MONEYTESTS_SOLUTION` | `kill_rate`, `lint_tests`, `meets_gate` |
+| money-tests | `skills/money-tests/evals/vectors/test_money_tests.py` | `skills/money-tests/evals/vectors/money_tests.test.ts` | `MONEYTESTS_SOLUTION`, `MONEYTESTS_SOLUTION_TS` | `kill_rate`, `lint_tests`, `meets_gate` |
 <!-- /generated:vectors-table -->
 
 Each suite imports the names in the last column from the module the environment variable points
@@ -155,5 +155,5 @@ MONEY_SOLUTION=./src/money.py python -m pytest -q skills/money-arithmetic   # yo
 TypeScript ports live beside the Python files (`*.test.ts` with `reference.ts`) and run with
 `npm ci && npm run test:ts`; point `MONEY_SOLUTION_TS` (and the matching variable per skill) at
 your module. <!-- generated:ts-ports -->
-TypeScript ports exist for money-arithmetic, double-entry-ledger, idempotent-payments, webhook-handling, brazil-payment-rails; fintech-audit, reconciliation, accounting-sync, transaction-classification, pii-and-card-data, audit-trail, interest-and-amortization, money-tests are Python only.
+TypeScript ports exist for money-arithmetic, double-entry-ledger, idempotent-payments, webhook-handling, reconciliation, accounting-sync, transaction-classification, pii-and-card-data, audit-trail, interest-and-amortization, brazil-payment-rails, money-tests; fintech-audit is Python only.
 <!-- /generated:ts-ports -->

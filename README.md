@@ -44,8 +44,8 @@ What you get in the first ten minutes:
 - One prompt, `Audit this repository's money code with fintech-skills.`, and the agent reports what
   to fix with file, line, rule, fix and the test that proves it. On the planted fixture: 12 findings
   in 8 files, 4 critical.
-- Test vectors with a reference implementation for every skill, Python and TypeScript for the main
-  ones. Point them at your own money module and run them in CI.
+- Test vectors with a reference implementation for every skill: Python for all 13 and TypeScript
+  for all 12 domain skills. Point them at your own money module and run them in CI.
 - Rules the agent follows when it writes, not only when it reviews: tests in the same change, no
   float for amounts, one idempotency key per operation, a webhook verified before it is trusted.
 - Numbers you can check. Every run is published with its transcripts, and the held-out prompts were
@@ -125,14 +125,14 @@ in 8 files, 4 critical, each with file, line, rule, fix and test. Sonnet 5.5, 7 
 | [double-entry-ledger](skills/double-entry-ledger/SKILL.md) | Any table that answers "how much does X hold or owe" | 79% / 21% | 100% / 43% | 96% / 54% | 100% / 46% | py, ts |
 | [idempotent-payments](skills/idempotent-payments/SKILL.md) | Creating, capturing, refunding or paying out money; calling a processor | 93% / 36% | 96% / 21% | 93% / 36% | 96% / 21% | py, ts |
 | [webhook-handling](skills/webhook-handling/SKILL.md) | Receiving callbacks from processors, banks and PSPs | 79% / 10% | 97% / 21% | 86% / 21% | 79% / 17% | py, ts |
-| [reconciliation](skills/reconciliation/SKILL.md) | Comparing ledger, processor and bank records of the same money | 86% / 21% | 100% / 28% | 86% / 28% | 93% / 17% | py |
-| [accounting-sync](skills/accounting-sync/SKILL.md) | Pushing to or reading from QuickBooks, Xero, NetSuite, Omie, Conta Azul | 61% / 25% | 89% / 14% | 79% / 17% | 78% / 18% | py |
-| [transaction-classification](skills/transaction-classification/SKILL.md) | Categorizing transactions with rules, ML or an LLM, especially auto-posting | 81% / 22% | 96% / 22% | 85% / 41% | 93% / 26% | py |
-| [pii-and-card-data](skills/pii-and-card-data/SKILL.md) | Collecting, logging, displaying or exporting personal, bank or card data | 67% / 37% | 96% / 48% | 93% / 56% | 93% / 33% | py |
-| [audit-trail](skills/audit-trail/SKILL.md) | Any mutation of money, limits, permissions or customer data; agent actions | 74% / 19% | 96% / 26% | 89% / 37% | 93% / 26% | py |
-| [interest-and-amortization](skills/interest-and-amortization/SKILL.md) | Interest, installments, schedules, accruals, effective rates | 64% / 18% | 100% / 32% | 93% / 32% | 82% / 39% | py |
+| [reconciliation](skills/reconciliation/SKILL.md) | Comparing ledger, processor and bank records of the same money | 86% / 21% | 100% / 28% | 86% / 28% | 93% / 17% | py, ts |
+| [accounting-sync](skills/accounting-sync/SKILL.md) | Pushing to or reading from QuickBooks, Xero, NetSuite, Omie, Conta Azul | 61% / 25% | 89% / 14% | 79% / 17% | 78% / 18% | py, ts |
+| [transaction-classification](skills/transaction-classification/SKILL.md) | Categorizing transactions with rules, ML or an LLM, especially auto-posting | 81% / 22% | 96% / 22% | 85% / 41% | 93% / 26% | py, ts |
+| [pii-and-card-data](skills/pii-and-card-data/SKILL.md) | Collecting, logging, displaying or exporting personal, bank or card data | 67% / 37% | 96% / 48% | 93% / 56% | 93% / 33% | py, ts |
+| [audit-trail](skills/audit-trail/SKILL.md) | Any mutation of money, limits, permissions or customer data; agent actions | 74% / 19% | 96% / 26% | 89% / 37% | 93% / 26% | py, ts |
+| [interest-and-amortization](skills/interest-and-amortization/SKILL.md) | Interest, installments, schedules, accruals, effective rates | 64% / 18% | 100% / 32% | 93% / 32% | 82% / 39% | py, ts |
 | [brazil-payment-rails](skills/brazil-payment-rails/SKILL.md) | Pix, boleto, card installments, CPF and CNPJ, NF-e in Brazil | 76% / 24% | 100% / 28% | 100% / 45% | 86% / 28% | py, ts |
-| [money-tests](skills/money-tests/SKILL.md) | Writing or reviewing tests for any of the above | 90% / 33% | 97% / 47% | 97% / 50% | 100% / 43% | py |
+| [money-tests](skills/money-tests/SKILL.md) | Writing or reviewing tests for any of the above | 90% / 33% | 97% / 47% | 97% / 50% | 100% / 43% | py, ts |
 
 One run per prompt. A cell of about 28 expectations carries up to about ±15 points (95% Wilson interval); the pack-level numbers carry up to about ±4. † fintech-audit was measured without the lint it runs: the eval sandbox has no shell, so its row and the sample report (produced with a shell) are not the same setup.
 <!-- /generated:skills-table -->
